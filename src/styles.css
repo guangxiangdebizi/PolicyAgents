@@ -1,0 +1,396 @@
+/* 政策智能分析系统 - 自定义样式 */
+
+/* 全局样式 */
+:root {
+    --primary-color: #667eea;
+    --secondary-color: #764ba2;
+    --success-color: #28a745;
+    --warning-color: #ffc107;
+    --danger-color: #dc3545;
+    --info-color: #17a2b8;
+    --light-color: #f8f9fa;
+    --dark-color: #343a40;
+    --border-radius: 10px;
+    --box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    --transition: all 0.3s ease;
+}
+
+/* 主标题样式 */
+.main-header {
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+    padding: 2.5rem;
+    border-radius: var(--border-radius);
+    margin-bottom: 2rem;
+    color: white;
+    text-align: center;
+    box-shadow: var(--box-shadow);
+    position: relative;
+    overflow: hidden;
+}
+
+.main-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+    transform: rotate(45deg);
+    animation: shimmer 3s infinite;
+}
+
+@keyframes shimmer {
+    0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+    100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+}
+
+.main-header h1 {
+    margin: 0;
+    font-size: 2.5rem;
+    font-weight: 700;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+.main-header p {
+    margin: 0.5rem 0 0 0;
+    font-size: 1.1rem;
+    opacity: 0.9;
+}
+
+/* 分析卡片样式 */
+.analysis-card {
+    background: white;
+    padding: 1.5rem;
+    border-radius: var(--border-radius);
+    border-left: 4px solid var(--primary-color);
+    margin: 1rem 0;
+    box-shadow: var(--box-shadow);
+    transition: var(--transition);
+    position: relative;
+}
+
+.analysis-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+}
+
+.analysis-card h4 {
+    color: var(--primary-color);
+    margin-top: 0;
+    font-weight: 600;
+}
+
+.analysis-card ul {
+    margin: 0;
+    padding-left: 1.2rem;
+}
+
+.analysis-card li {
+    margin: 0.5rem 0;
+    line-height: 1.6;
+}
+
+/* 消息样式 */
+.success-message {
+    background: linear-gradient(135deg, #d4edda, #c3e6cb);
+    color: #155724;
+    padding: 1rem 1.5rem;
+    border-radius: var(--border-radius);
+    border: 1px solid #c3e6cb;
+    margin: 1rem 0;
+    box-shadow: var(--box-shadow);
+    position: relative;
+}
+
+.error-message {
+    background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+    color: #721c24;
+    padding: 1rem 1.5rem;
+    border-radius: var(--border-radius);
+    border: 1px solid #f5c6cb;
+    margin: 1rem 0;
+    box-shadow: var(--box-shadow);
+}
+
+.warning-message {
+    background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+    color: #856404;
+    padding: 1rem 1.5rem;
+    border-radius: var(--border-radius);
+    border: 1px solid #ffeaa7;
+    margin: 1rem 0;
+    box-shadow: var(--box-shadow);
+}
+
+.info-message {
+    background: linear-gradient(135deg, #d1ecf1, #bee5eb);
+    color: #0c5460;
+    padding: 1rem 1.5rem;
+    border-radius: var(--border-radius);
+    border: 1px solid #bee5eb;
+    margin: 1rem 0;
+    box-shadow: var(--box-shadow);
+}
+
+/* 表单控件样式 */
+.stTextArea textarea {
+    border-radius: var(--border-radius) !important;
+    border: 2px solid #e9ecef !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+    transition: var(--transition) !important;
+    resize: vertical !important;
+}
+
+.stTextArea textarea:focus {
+    border-color: var(--primary-color) !important;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25) !important;
+}
+
+.stSelectbox > div > div {
+    border-radius: var(--border-radius) !important;
+    border: 2px solid #e9ecef !important;
+    transition: var(--transition) !important;
+}
+
+.stSelectbox > div > div:focus-within {
+    border-color: var(--primary-color) !important;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25) !important;
+}
+
+/* 按钮样式 */
+.stButton > button {
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%) !important;
+    color: white !important;
+    border: none !important;
+    border-radius: 25px !important;
+    padding: 0.6rem 2rem !important;
+    font-weight: 600 !important;
+    transition: var(--transition) !important;
+    position: relative !important;
+    overflow: hidden !important;
+}
+
+.stButton > button:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4) !important;
+}
+
+.stButton > button:active {
+    transform: translateY(0) !important;
+}
+
+.stButton > button::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    background: rgba(255,255,255,0.3);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: width 0.3s, height 0.3s;
+}
+
+.stButton > button:hover::before {
+    width: 300px;
+    height: 300px;
+}
+
+/* 下载按钮特殊样式 */
+.stDownloadButton > button {
+    background: linear-gradient(135deg, var(--success-color) 0%, #20c997 100%) !important;
+    color: white !important;
+    border: none !important;
+    border-radius: 25px !important;
+    padding: 0.6rem 2rem !important;
+    font-weight: 600 !important;
+    transition: var(--transition) !important;
+}
+
+.stDownloadButton > button:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4) !important;
+}
+
+/* 侧边栏样式 */
+.sidebar .stSelectbox {
+    margin-bottom: 1rem;
+}
+
+.sidebar .element-container {
+    margin-bottom: 1rem;
+}
+
+/* 进度容器样式 */
+.progress-container {
+    background: linear-gradient(135deg, var(--light-color), #e9ecef);
+    padding: 2rem;
+    border-radius: var(--border-radius);
+    margin: 1rem 0;
+    box-shadow: var(--box-shadow);
+    text-align: center;
+    position: relative;
+}
+
+.progress-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+/* 进度条样式 */
+.stProgress > div > div > div {
+    background: linear-gradient(90deg, var(--primary-color), var(--secondary-color)) !important;
+    border-radius: 10px !important;
+}
+
+/* 文件上传器样式 */
+.stFileUploader > div {
+    border: 2px dashed #e9ecef !important;
+    border-radius: var(--border-radius) !important;
+    padding: 2rem !important;
+    text-align: center !important;
+    transition: var(--transition) !important;
+}
+
+.stFileUploader > div:hover {
+    border-color: var(--primary-color) !important;
+    background-color: rgba(102, 126, 234, 0.05) !important;
+}
+
+/* 展开器样式 */
+.streamlit-expanderHeader {
+    background: var(--light-color) !important;
+    border-radius: var(--border-radius) !important;
+    border: 1px solid #e9ecef !important;
+    transition: var(--transition) !important;
+}
+
+.streamlit-expanderHeader:hover {
+    background: #e9ecef !important;
+    border-color: var(--primary-color) !important;
+}
+
+/* 单选按钮样式 */
+.stRadio > div {
+    background: var(--light-color);
+    padding: 1rem;
+    border-radius: var(--border-radius);
+    border: 1px solid #e9ecef;
+}
+
+/* 列样式 */
+.element-container {
+    margin-bottom: 1rem;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .main-header {
+        padding: 1.5rem;
+    }
+    
+    .main-header h1 {
+        font-size: 2rem;
+    }
+    
+    .analysis-card {
+        padding: 1rem;
+    }
+    
+    .stButton > button {
+        padding: 0.5rem 1.5rem !important;
+        font-size: 0.9rem !important;
+    }
+}
+
+/* 滚动条样式 */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--light-color);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+}
+
+/* 加载动画 */
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+
+.loading {
+    animation: pulse 2s infinite;
+}
+
+/* 工具提示样式 */
+.tooltip {
+    position: relative;
+    display: inline-block;
+}
+
+.tooltip .tooltiptext {
+    visibility: hidden;
+    width: 200px;
+    background-color: var(--dark-color);
+    color: white;
+    text-align: center;
+    border-radius: 6px;
+    padding: 5px;
+    position: absolute;
+    z-index: 1;
+    bottom: 125%;
+    left: 50%;
+    margin-left: -100px;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.tooltip:hover .tooltiptext {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* 状态指示器 */
+.status-indicator {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 8px;
+}
+
+.status-success {
+    background-color: var(--success-color);
+    animation: pulse 2s infinite;
+}
+
+.status-error {
+    background-color: var(--danger-color);
+}
+
+.status-warning {
+    background-color: var(--warning-color);
+}
+
+.status-info {
+    background-color: var(--info-color);
+}
