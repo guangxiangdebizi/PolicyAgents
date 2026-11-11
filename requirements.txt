@@ -1,8 +1,9 @@
-langgraph>=0.2.30
-langchain>=0.2.10
-langchain-community>=0.2.10
-langchain-openai>=0.2.0
-langchain-mcp-adapters>=0.0.8
-mcp>=1.2.0
-python-dotenv>=1.0.1
-reportlab>=4.0.9
+langgraph>=1.0,<2
+langchain>=1.0,<2
+langchain-openai>=1.0,<2
+langchain-anthropic>=1.0,<2
+langchain-mcp-adapters>=0.1,<1
+mcp>=1.2,<2
+python-dotenv>=1.0,<2
+reportlab>=4.0,<5
+streamlit>=1.40,<2

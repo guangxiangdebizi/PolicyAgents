@@ -49,7 +49,7 @@ class ConfigManager:
     def _load_env_file(self):
         """加载 .env 文件到环境变量"""
         if not self.env_file.exists():
-            print(f"⚠️ 配置文件 {self.env_file} 不存在，使用默认配置")
+            print(f"[config] 配置文件 {self.env_file} 不存在，使用默认配置")
             return
         
         try:
@@ -109,16 +109,17 @@ class ConfigManager:
                         os.environ[key] = value
         
         except Exception as e:
-            print(f"❌ 加载配置文件失败: {e}")
+            print(f"[config] 加载配置文件失败: {e}")
     
     def _parse_model_config(self):
         """解析模型配置"""
+        self.models = {}
         model_config_str = os.getenv("MODEL_CONFIG", "").strip()
         
         # 如果没有配置MODEL_CONFIG环境变量，使用默认配置
         if not model_config_str:
-            print("⚠️ 未找到 MODEL_CONFIG 环境变量，使用默认模型配置")
-            print("💡 提示: 在 .env 文件中配置 MODEL_CONFIG 来自定义模型选项")
+            print("[config] 未找到 MODEL_CONFIG 环境变量，使用默认模型配置")
+            print("[config] 在 .env 文件中配置 MODEL_CONFIG 来自定义模型选项")
             self.models = self._get_default_models()
             return
         
@@ -130,16 +131,16 @@ class ConfigManager:
                 raise ValueError("MODEL_CONFIG 必须是一个JSON对象")
             
             if not model_config_dict:
-                print("⚠️ MODEL_CONFIG 为空，使用默认模型配置")
+                print("[config] MODEL_CONFIG 为空，使用默认模型配置")
                 self.models = self._get_default_models()
                 return
             
-            print(f"✅ 成功加载自定义模型配置，包含 {len(model_config_dict)} 个模型")
+            print(f"[config] 成功加载自定义模型配置，包含 {len(model_config_dict)} 个模型")
             
             # 转换为 ModelConfig 对象
             for model_id, config in model_config_dict.items():
                 if not isinstance(config, dict):
-                    print(f"⚠️ 跳过无效的模型配置: {model_id}")
+                    print(f"[config] 跳过无效的模型配置: {model_id}")
                     continue
                 
                 api_key = os.getenv(config.get("api_key_env", ""))
@@ -148,7 +149,7 @@ class ConfigManager:
                 model_config = ModelConfig(
                     id=model_id,
                     display_name=config.get("display_name", model_id),
-                    provider=config.get("provider", "openai"),
+                    provider=config.get("provider", "openai").strip().lower(),
                     model_name=config.get("model_name", model_id),
                     api_key_env=config.get("api_key_env", ""),
                     base_url_env=config.get("base_url_env", ""),
@@ -162,39 +163,39 @@ class ConfigManager:
                 self.models[model_id] = model_config
                 
                 # 输出配置状态
-                status = "✅" if api_key else "❌"
+                status = "configured" if api_key else "missing key"
                 print(f"  {status} {model_config.display_name} ({model_id})")
         
         except json.JSONDecodeError as e:
-            print(f"❌ MODEL_CONFIG JSON 格式错误: {e}")
-            print("💡 提示: 请检查 .env 文件中的 MODEL_CONFIG 是否为有效的JSON格式")
-            print("📝 参考 env.example 文件查看正确的配置格式")
+            print(f"[config] MODEL_CONFIG JSON 格式错误: {e}")
+            print("[config] 请检查 .env 文件中的 MODEL_CONFIG 是否为有效的JSON格式")
+            print("[config] 参考 .env.example 文件查看正确的配置格式")
             self.models = self._get_default_models()
         except Exception as e:
-            print(f"❌ 加载模型配置时出错: {e}")
+            print(f"[config] 加载模型配置时出错: {e}")
             self.models = self._get_default_models()
     
     def _get_default_model_config(self) -> Dict[str, Any]:
         """获取默认模型配置"""
         return {
             "openai_gpt4o_mini": {
-                "display_name": "GPT-4o Mini (推荐)",
+                "display_name": "GPT-4o Mini",
                 "provider": "openai",
                 "model_name": "gpt-4o-mini",
                 "api_key_env": "OPENAI_API_KEY",
                 "base_url_env": "OPENAI_BASE_URL",
-                "description": "OpenAI 最新模型，性价比最高",
-                "max_tokens": 128000,
+                "description": "默认 OpenAI 接口配置，可替换模型名和服务地址",
+                "max_tokens": 4000,
                 "supports_tools": True
             },
             "openai_gpt4o": {
-                "display_name": "GPT-4o (强力版)",
+                "display_name": "GPT-4o",
                 "provider": "openai",
                 "model_name": "gpt-4o",
                 "api_key_env": "OPENAI_API_KEY",
                 "base_url_env": "OPENAI_BASE_URL",
-                "description": "OpenAI 最强模型，适合复杂分析",
-                "max_tokens": 128000,
+                "description": "OpenAI 接口配置示例",
+                "max_tokens": 4000,
                 "supports_tools": True
             }
         }

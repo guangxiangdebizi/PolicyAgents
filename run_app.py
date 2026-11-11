@@ -10,13 +10,18 @@ import sys
 import os
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent
+
 def check_dependencies():
     """检查必要的依赖是否已安装"""
     required_packages = [
         'streamlit',
         'langgraph', 
         'langchain',
-        'langchain-mcp-adapters'
+        'langchain-mcp-adapters',
+        'langchain-openai',
+        'langchain-anthropic',
+        'reportlab'
     ]
     
     missing_packages = []
@@ -42,7 +47,6 @@ def check_files():
         'app.py',
         'main.py',
         'requirements.txt',
-        'mcp.json',
         'src/styles.css',
         'src/scripts.js'
     ]
@@ -50,7 +54,7 @@ def check_files():
     missing_files = []
     
     for file_path in required_files:
-        if not Path(file_path).exists():
+        if not (ROOT / file_path).exists():
             missing_files.append(file_path)
     
     if missing_files:
@@ -62,26 +66,10 @@ def check_files():
 
 def setup_environment():
     """设置环境变量提示"""
-    env_vars = {
-        'OPENAI_API_KEY': 'OpenAI API密钥',
-        'ANTHROPIC_API_KEY': 'Anthropic API密钥'
-    }
-    
-    missing_env = []
-    
-    for var, desc in env_vars.items():
-        if not os.getenv(var):
-            missing_env.append(f"{var} ({desc})")
-    
-    if missing_env:
-        print("⚠️ 建议设置以下环境变量:")
-        for var in missing_env:
-            print(f"  - {var}")
-        print("\n您可以在系统环境变量中设置，或创建 .env 文件")
-        print("示例 .env 文件内容:")
-        print("OPENAI_API_KEY=your_openai_api_key_here")
-        print("ANTHROPIC_API_KEY=your_anthropic_api_key_here")
-        print()
+    from config import ConfigManager
+    manager = ConfigManager(str(ROOT / '.env'))
+    if not manager.get_available_models():
+        print("尚未配置可用模型。请复制 .env.example 为 .env，填写所选模型的 API 密钥。")
     else:
         print("✅ 环境变量配置完整")
 
@@ -104,7 +92,7 @@ def run_streamlit():
             "--server.port=8501",
             "--server.address=localhost",
             "--browser.gatherUsageStats=false"
-        ], check=True)
+        ], check=True, cwd=ROOT)
     except KeyboardInterrupt:
         print("\n👋 应用已停止")
     except subprocess.CalledProcessError as e:
@@ -118,6 +106,9 @@ def run_streamlit():
 
 def main():
     """主函数"""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     print("🏛️ 政策智能分析系统启动检查")
     print("=" * 50)
     

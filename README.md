@@ -1,349 +1,154 @@
-# 🏛️ 政策智能分析系统
+# PolicyAgents 政策智能分析系统
 
-基于 LangGraph + LangChain + MCP 的政策文本深度分析工具，提供极致的用户交互体验。
+基于 LangGraph、LangChain 和可选 MCP 工具的政策文本分析原型。
+输入政策文本，分别生成意图与要点、政策空缺、积极影响、消极影响与风险四部分报告。
 
-## ✨ 功能特性
+项目面向公开政策的研究、信息整理和多 Agent 开发演示，当前没有在线体验站。
+对外介绍与入驻字段见 [项目说明](docs/project-profile.md)。
 
-### 🤖 智能分析引擎
-- **并发分析**: 三个专业 Agent 并发工作，提高分析效率
-- **政策空缺分析**: 深度解读新政策弥补的原有政策空缺
-- **积极影响评估**: 全面评估政策带来的正面影响
-- **消极影响识别**: 识别潜在风险和负面影响
-- **综合报告生成**: 自动生成 Markdown 格式的专业分析报告
+## 能力
 
-### 🔧 MCP 工具集成
-- **灵活配置**: 通过 `mcp.json` 配置外部工具
-- **动态加载**: 自动检测和加载 MCP 工具
-- **无工具运行**: 即使未配置 MCP 工具也能正常工作
+- Streamlit 界面：粘贴文本或上传 UTF-8 TXT/Markdown，选择模型，查看实际运行阶段和日志。
+- 三个分析 Agent 并发执行，汇总为固定结构的 Markdown 报告。
+- 支持 OpenAI 兼容接口及 Anthropic 接口。DeepSeek 等兼容服务使用 `provider: openai`，配合自己的模型名、密钥和地址。
+- 按需加载 stdio 或 Streamable HTTP MCP 服务；默认不启用工具。
+- 导出 Markdown、PDF；运行记录单独保存为 JSON，不混入报告正文。
+- CLI 与网页共用分析函数。网页历史保留当前会话最近 10 条，不是持久化账户历史。
 
-### 🎨 极致用户体验
-- **现代化界面**: 基于 Streamlit 的响应式设计
-- **实时进度**: 分析过程可视化进度条
-- **多种输入方式**: 支持直接输入和文件上传
-- **历史记录**: 自动保存分析历史
-- **快捷键支持**: Ctrl+Enter 开始分析，Ctrl+S 保存报告
-- **主题切换**: 支持明暗主题切换
-- **自动保存**: 输入内容自动保存到本地
+## 快速开始
 
-### 📱 交互增强
-- **按钮波纹效果**: 现代化的按钮交互反馈
-- **平滑滚动**: 页面内平滑滚动体验
-- **工具提示**: 智能提示信息
-- **加载动画**: 优雅的页面加载动画
-- **状态指示**: 实时显示系统状态
-
-## 🚀 快速开始
-
-### 1. 环境准备
+本轮使用 Python 3.13 验证。建议使用独立虚拟环境。
 
 ```bash
-# 克隆或下载项目
+git clone https://github.com/guangxiangdebizi/PolicyAgents.git
 cd PolicyAgents
-
-# 安装依赖
-pip install -r requirements.txt
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# macOS / Linux: source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-### 2. 配置文件设置
+复制 `.env.example` 为 `.env`，填写需要使用的 API 密钥。
+PowerShell 使用 `Copy-Item .env.example .env`，macOS/Linux 使用 `cp .env.example .env`。
+示例默认选择 DeepSeek Chat；可更改 `DEFAULT_MODEL` 和 `MODEL_CONFIG`。
+模型是否可用取决于实际服务与账户权限，示例不保证服务长期提供该模型。
 
-复制示例配置文件并根据需要修改：
 ```bash
-cp .env.example .env
+python run_app.py
 ```
 
-编辑 `.env` 文件，配置你需要使用的模型：
-```env
-# OpenAI 配置
-OPENAI_API_KEY=your-openai-api-key
-OPENAI_API_URL=https://api.openai.com/v1
+启动脚本仅监听 `localhost:8501`。本项目没有多用户身份认证，不应直接作为公网服务开放。
 
-# Anthropic 配置
-ANTHROPIC_API_KEY=your-anthropic-api-key
-ANTHROPIC_API_URL=https://api.anthropic.com
+### 命令行
 
-# 其他厂商配置...
-
-# 模型配置 (JSON格式)
-AVAILABLE_MODELS=[
-  {
-    "id": "gpt-4",
-    "name": "GPT-4",
-    "provider": "OpenAI",
-    "model_name": "gpt-4",
-    "description": "OpenAI GPT-4 模型",
-    "api_key_env": "OPENAI_API_KEY",
-    "api_url_env": "OPENAI_API_URL",
-    "max_tokens": 4096,
-    "supports_tools": true
-  }
-]
+```bash
+python main.py --policy_file policy.txt --model deepseek_chat --output report.md
+python main.py --policy_text "待分析的公开政策文本" --no-pdf
 ```
 
-### 3. 配置 MCP 工具（可选）
+两个输入参数二选一。可用 `--run-dir` 指定运行目录、`--mcp-config` 指定 MCP 配置，
+或用 `--no-pdf` 跳过 PDF。成功退出码为 0，分析或主报告写入失败为非零。
+PDF 导出失败时保留 Markdown，并返回明确警告。
 
-编辑 `mcp.json` 文件添加 MCP 工具配置：
+## 模型配置
+
+程序读取 `MODEL_CONFIG`，不是 `AVAILABLE_MODELS`。
+它是以模型 ID 为键的 JSON 对象，支持示例中的多行格式。
+
+| 字段 | 含义 |
+| --- | --- |
+| `display_name` | 界面显示名称 |
+| `provider` | API 适配器：`openai` 或 `anthropic` |
+| `model_name` | 服务端模型名称 |
+| `api_key_env` | 存放密钥的环境变量名称 |
+| `base_url_env` | 存放服务地址的环境变量名称 |
+| `max_tokens` | 单次模型输出预算，程序最多使用 4000 |
+| `supports_tools` | 是否允许该配置与 MCP 工具一起使用 |
+
+已存在的环境变量优先于 `.env`。生成温度为 0.1。
+输出 token 上限不等于输入上下文长度，程序不会按 4000 tokens 截断政策输入；
+超出模型上下文窗口的文本仍需由使用者分段处理。
+兼容服务需实现聊天接口，使用 MCP 时还需支持工具调用。代码不捆绑或运行本地模型权重。
+
+## MCP 配置
+
+`mcp.json` 缺失或为 `{}` 时不加载工具。无效 JSON 会明确报错，不会静默降级。
+同时接受服务映射，以及外层包裹 `{"mcpServers": {...}}` 的格式：
 
 ```json
 {
-  "tool_name": {
-    "command": "tool_command",
-    "args": ["arg1", "arg2"]
+  "filesystem": {
+    "transport": "stdio",
+    "command": "npx",
+    "args": ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/allowed/files"]
   }
 }
 ```
 
-### 4. 启动应用
+HTTP 服务使用 `{"transport": "streamable_http", "url": "http://localhost:8000/mcp/"}`。
+MCP 配置是可信启动配置：stdio 服务会启动本机进程，工具具有所配置的访问权限。
+只接入自己审查过的服务，并限制可访问的目录。
 
-```bash
-# 使用启动脚本（推荐）
-python run_app.py
-
-# 或直接启动 Streamlit
-streamlit run app.py
-```
-
-应用将在浏览器中自动打开：http://localhost:8501
-
-## 📁 项目结构
-
-```
-PolicyAgents/
-├── app.py              # Streamlit 前端应用
-├── main.py             # 核心分析逻辑
-├── run_app.py          # 启动脚本
-├── requirements.txt    # 依赖包列表
-├── mcp.json           # MCP 工具配置
-├── README.md          # 项目说明
-└── src/               # 前端资源
-    ├── styles.css     # 自定义样式
-    └── scripts.js     # 交互脚本
-```
-
-## 🎯 使用指南
-
-### 基本使用流程
-
-1. **输入政策文本**
-   - 直接在文本框中输入或粘贴政策内容
-   - 或上传 `.txt`、`.md` 格式的文件
-
-2. **选择 AI 模型**
-   - 在侧边栏选择合适的 AI 模型
-   - 推荐使用 `openai:gpt-4o-mini` 获得最佳性价比
-
-3. **开始分析**
-   - 点击 "🚀 开始分析" 按钮
-   - 或使用快捷键 `Ctrl+Enter`
-
-4. **查看结果**
-   - 实时查看分析进度
-   - 分析完成后查看详细报告
-
-5. **保存报告**
-   - 点击 "💾 保存报告" 下载 Markdown 文件
-   - 或使用快捷键 `Ctrl+S`
-
-### 高级功能
-
-- **历史记录**: 在侧边栏查看和重新加载历史分析
-- **主题切换**: 点击右下角月亮/太阳图标切换主题
-- **快捷操作**: 使用 `Esc` 键快速清空结果
-- **自动保存**: 输入内容会自动保存，刷新页面后可恢复
-
-## 🔧 技术架构
-
-### 核心技术栈
-- **LangGraph**: 工作流编排和状态管理
-- **LangChain**: AI 模型集成和工具链
-- **MCP (Model Context Protocol)**: 外部工具集成
-- **Streamlit**: 前端界面框架
-- **AsyncIO**: 异步并发处理
-
-### 工作流设计
+## 工作流与产物
 
 ```mermaid
-graph TD
-    A[政策文本输入] --> B[意图分析]
-    B --> C[并发分析阶段]
-    C --> D[政策空缺分析]
-    C --> E[积极影响分析]
-    C --> F[消极影响分析]
-    D --> G[报告生成]
+flowchart TD
+    A[政策文本] --> B[意图与要点归纳]
+    B --> C[三向并发分析]
+    C --> D[政策空缺]
+    C --> E[积极影响]
+    C --> F[消极影响与风险]
+    D --> G[固定结构报告]
     E --> G
     F --> G
-    G --> H[Markdown 输出]
+    G --> H[Markdown / PDF]
 ```
 
-### Agent 架构
+LangGraph 有 `intent`、`analysis`、`report` 三个业务节点。
+分析节点通过 `asyncio.gather` 调度三个 LangChain Agent；报告节点拼接结果，不额外调用模型。
+新运行默认写入独立的 `runs/<时间>_<随机标识>/`：
 
-每个分析 Agent 都是独立的 ReAct Agent，具备：
-- **推理能力**: 基于大语言模型的深度分析
-- **工具使用**: 可选的 MCP 工具集成
-- **专业领域**: 专注特定分析维度
+- `report.md`、`report.pdf`：供阅读和下载的报告。
+- `session_*.json`：输入、输入哈希、模型配置摘要、阶段、Agent 结果和错误信息。
+- `run.log`：网页入口保存的运行日志。
 
-## 🛠️ 自定义配置
+JSON 记录阶段和最终输出，不提供模型隐藏推理，也不宣称记录了每次 MCP 调用。
+失败运行保留失败状态；并发分支失败时取消其余未完成分支。
+新产物、虚拟环境和密钥默认被 Git 忽略，已提交的历史示例保持原样。
 
-### 模型配置详解
+## 验证范围
 
-`.env` 文件中的 `AVAILABLE_MODELS` 支持配置多个模型厂商：
+仓库保留一次 **2025-08-22** 的历史运行：
+输入为《关于明确快递服务等增值税政策的公告》示例文本，使用 `deepseek-chat` 的
+OpenAI 兼容接口，MCP 工具数量为 0；留有四部分报告、PDF 和 JSON。
+这证明一次功能链路演示，不是当前版本的模型效果评测。
+参见 [历史运行目录](runs/20250822_110209_deepseek_chat/)。
 
-```env
-AVAILABLE_MODELS=[
-  {
-    "id": "gpt-4",
-    "name": "GPT-4 Turbo",
-    "provider": "OpenAI",
-    "model_name": "gpt-4-turbo-preview",
-    "description": "OpenAI 最新的 GPT-4 模型",
-    "api_key_env": "OPENAI_API_KEY",
-    "api_url_env": "OPENAI_API_URL",
-    "max_tokens": 4096,
-    "temperature": 0.7,
-    "supports_tools": true
-  },
-  {
-    "id": "claude-3",
-    "name": "Claude 3 Sonnet",
-    "provider": "Anthropic",
-    "model_name": "claude-3-sonnet-20240229",
-    "description": "Anthropic Claude 3 Sonnet 模型",
-    "api_key_env": "ANTHROPIC_API_KEY",
-    "api_url_env": "ANTHROPIC_API_URL",
-    "max_tokens": 4096,
-    "temperature": 0.7,
-    "supports_tools": true
-  },
-  {
-    "id": "deepseek-chat",
-    "name": "DeepSeek Chat",
-    "provider": "DeepSeek",
-    "model_name": "deepseek-chat",
-    "description": "DeepSeek 对话模型",
-    "api_key_env": "DEEPSEEK_API_KEY",
-    "api_url_env": "DEEPSEEK_API_URL",
-    "max_tokens": 4096,
-    "temperature": 0.7,
-    "supports_tools": true
-  }
-]
-```
-
-**配置字段说明：**
-- `id`: 模型的唯一标识符
-- `name`: 前端显示的模型名称
-- `provider`: 模型提供商名称
-- `model_name`: 实际调用的模型名称
-- `description`: 模型描述信息
-- `api_key_env`: API 密钥对应的环境变量名
-- `api_url_env`: API URL 对应的环境变量名
-- `max_tokens`: 最大令牌数
-- `temperature`: 温度参数（可选）
-- `supports_tools`: 是否支持工具调用
-
-### MCP 工具配置
-
-在 `mcp.json` 中配置你的 MCP 工具：
-
-```json
-{
-  "mcpServers": {
-    "filesystem": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/allowed/files"],
-      "env": {}
-    }
-  }
-}
-```
-
-### 修改 AI 模型
-
-在 `main.py` 中修改 `get_model()` 函数的默认模型：
-
-```python
-def get_model(model_name: str = "openai:gpt-4o-mini"):
-    # 修改默认模型
-    pass
-```
-
-### 添加新的分析维度
-
-1. 在 `main.py` 中创建新的 Agent 函数
-2. 在 `analysis_node` 中添加并发调用
-3. 更新报告生成逻辑
-
-### 自定义样式
-
-编辑 `src/styles.css` 文件自定义界面样式：
-
-```css
-/* 自定义主题色 */
-:root {
-    --primary-color: #your-color;
-    --secondary-color: #your-color;
-}
-```
-
-### 添加交互功能
-
-在 `src/scripts.js` 中添加自定义 JavaScript 功能。
-
-## 🔍 故障排除
-
-### 常见问题
-
-1. **分析失败**
-   - 检查 API 密钥是否正确配置
-   - 确认网络连接正常
-   - 查看错误详情展开器
-
-2. **MCP 工具无法加载**
-   - 检查 `mcp.json` 格式是否正确
-   - 确认工具命令路径有效
-   - 查看控制台错误信息
-
-3. **界面显示异常**
-   - 清除浏览器缓存
-   - 检查 CSS/JS 文件是否存在
-   - 尝试刷新页面
-
-### 调试模式
-
-启动时添加调试参数：
+历史输出中的统计数字、引用和政策判断未经逐项核验，不应直接作为事实引用。
+当前没有标准化评测集、人工评分或第三方效果评测，不能据此报告准确率、效率提升比例或稳定耗时。
 
 ```bash
-streamlit run app.py --logger.level=debug
+python -m pip install -r requirements-dev.txt
+python -m pytest
 ```
 
-## 🤝 贡献指南
+离线测试使用模拟模型或本机 API 桩，覆盖配置、CLI、并发流程、失败处理和报告导出，
+不调用付费模型，不评估政策解读质量，也不证明所有模型或 MCP 服务都兼容。
+复现本轮依赖可改用 `python -m pip install -r requirements-dev.lock`；锁文件也用于 CI。
 
-欢迎提交 Issue 和 Pull Request！
+## 数据处理与使用边界
 
-### 开发环境设置
+- 界面、报告和运行记录保存在运行应用的电脑上。
+- 政策文本会发送至用户配置的模型 API；MCP 工具还可能访问其他服务。
+- 运行记录含原始输入与模型输出，分享前检查内容，不要提交密钥或非公开业务数据。
+- 当前不具备用户权限隔离、合规认证或政策结论自动核验能力。
+- 提示词要求区分事实与推测、不得编造来源，但不能保证模型不会产生错误。
+- 使用公开且有权处理的资料；正式政策、法律或合规判断需人工核对原文和依据。
 
-```bash
-# 安装开发依赖
-pip install -r requirements.txt
+信息安全合规等级：**未评定，暂无可提供的等保测评或安全认证材料**。
+行业标准符合性：**未开展专项验证，不宣称符合某一特定行业标准**。
+这不表示部署时没有适用要求，应按实际数据、业务和部署场景另行评估。
 
-# 运行测试
-python -m pytest tests/
+## 许可证
 
-# 代码格式化
-black .
-flake8 .
-```
-
-## 📄 许可证
-
-MIT License - 详见 LICENSE 文件
-
-## 🙏 致谢
-
-- [LangGraph](https://github.com/langchain-ai/langgraph) - 工作流编排框架
-- [LangChain](https://github.com/langchain-ai/langchain) - AI 应用开发框架
-- [Streamlit](https://streamlit.io/) - 快速 Web 应用框架
-- [MCP](https://github.com/anthropics/mcp) - 模型上下文协议
-
----
-
-**🏛️ 政策智能分析系统** - 让政策分析更智能、更高效！
+MIT，见 [LICENSE](LICENSE)。第三方依赖和模型服务适用各自的许可与条款。

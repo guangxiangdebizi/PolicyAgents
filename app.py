@@ -2,10 +2,10 @@ import streamlit as st
 import asyncio
 import json
 import os
-import time
+import uuid
 from datetime import datetime
 from pathlib import Path
-from main import run as run_analysis
+from main import run as run_analysis, read_mcp_config
 import base64
 
 # 导入配置管理
@@ -143,11 +143,10 @@ def check_mcp_status():
         return False, "MCP配置文件不存在"
     
     try:
-        with open(mcp_file, "r", encoding="utf-8") as f:
-            config = json.load(f)
-            if not config:
-                return False, "MCP配置为空"
-            return True, f"已配置 {len(config)} 个MCP工具"
+        config = read_mcp_config(str(mcp_file))
+        if not config:
+            return False, "MCP配置为空"
+        return True, f"已配置 {len(config)} 个MCP服务"
     except Exception as e:
         return False, f"MCP配置错误: {str(e)}"
 
@@ -189,33 +188,6 @@ def save_report_as_markdown(report_content, filename=None):
         f.write(report_content)
     
     return file_path
-
-# 显示分析进度
-def show_analysis_progress():
-    progress_container = st.container()
-    with progress_container:
-        st.markdown('<div class="progress-container">', unsafe_allow_html=True)
-        st.markdown("### 🔄 分析进行中...")
-        
-        progress_bar = st.progress(0)
-        status_text = st.empty()
-        
-        # 模拟进度更新
-        steps = [
-            (20, "🎯 正在进行意图分析..."),
-            (40, "🔍 正在分析政策空缺..."),
-            (60, "✅ 正在评估积极影响..."),
-            (80, "⚠️ 正在识别潜在风险..."),
-            (100, "📝 正在生成分析报告...")
-        ]
-        
-        for progress, message in steps:
-            progress_bar.progress(progress)
-            status_text.text(message)
-            # 在实际应用中，这里应该是真实的异步状态更新
-        
-        st.markdown('</div>', unsafe_allow_html=True)
-        return progress_container
 
 # 主应用函数
 def main():
@@ -290,7 +262,7 @@ def main():
                     st.write(f"**提供商**: {selected_model_config.provider}")
                     st.write(f"**模型名称**: {selected_model_config.model_name}")
                     st.write(f"**描述**: {selected_model_config.description}")
-                    st.write(f"**最大令牌**: {selected_model_config.max_tokens:,}")
+                    st.write(f"**单次输出 token 上限**: {min(selected_model_config.max_tokens, 4000):,}")
                     st.write(f"**支持工具**: {'✅' if selected_model_config.supports_tools else '❌'}")
                     
                     # API密钥状态
@@ -326,12 +298,12 @@ def main():
         mcp_file = Path("mcp.json")
         if mcp_file.exists():
             try:
-                with open(mcp_file, "r", encoding="utf-8") as f:
-                    mcp_config = json.load(f)
+                mcp_config = read_mcp_config(str(mcp_file))
                 if mcp_config:
-                    st.success(f"✅ 已配置 {len(mcp_config)} 个 MCP 工具")
+                    st.success(f"✅ 已配置 {len(mcp_config)} 个 MCP 服务")
                     with st.expander("查看配置详情"):
-                        st.json(mcp_config)
+                        st.json({name: {"transport": value.get("transport")}
+                                 for name, value in mcp_config.items()})
                 else:
                     st.info("ℹ️ MCP 配置文件为空，将使用基础功能")
             except:
@@ -378,16 +350,14 @@ def main():
         else:
             uploaded_file = st.file_uploader(
                 "上传政策文档",
-                type=['txt', 'md', 'docx'],
-                help="支持 TXT、Markdown 和 Word 文档格式"
+                type=['txt', 'md'],
+                help="支持 UTF-8 编码的 TXT 和 Markdown 文本"
             )
             
             if uploaded_file is not None:
                 try:
-                    if uploaded_file.type == "text/plain":
-                        policy_text = str(uploaded_file.read(), "utf-8")
-                    elif uploaded_file.type == "text/markdown":
-                        policy_text = str(uploaded_file.read(), "utf-8")
+                    if Path(uploaded_file.name).suffix.lower() in {'.txt', '.md'}:
+                        policy_text = uploaded_file.read().decode("utf-8-sig")
                     else:
                         st.warning("暂不支持该文件格式，请使用 TXT 或 Markdown 文件")
                     
@@ -405,7 +375,7 @@ def main():
             analyze_button = st.button(
                 "🚀 开始分析",
                 type="primary",
-                disabled=not policy_text.strip() or st.session_state.analysis_running,
+                disabled=not policy_text.strip() or not selected_model_id or st.session_state.analysis_running,
                 use_container_width=True
             )
         
@@ -459,7 +429,8 @@ def main():
         run_base.mkdir(exist_ok=True)
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         model_id_for_dir = (st.session_state.get('selected_model_id') or 'default').replace(':', '_')
-        run_dir = run_base / f"{ts}_{model_id_for_dir}"
+        model_id_for_dir = ''.join(c if c.isalnum() or c in '-_' else '_' for c in model_id_for_dir)
+        run_dir = run_base / f"{ts}_{model_id_for_dir}_{uuid.uuid4().hex[:8]}"
         run_dir.mkdir(exist_ok=True)
         st.session_state.current_run_dir = str(run_dir)
         append_log(f"[io] 运行目录: {run_dir}")
@@ -470,34 +441,22 @@ def main():
         log_placeholder = st.empty()
         
         try:
-            with progress_placeholder.container():
-                st.markdown("### 🔄 分析进行中...")
-                progress_bar = st.progress(0)
-                status_text = st.empty()
-                
-                # 模拟进度更新
-                steps = [
-                    (20, "🎯 正在进行意图分析..."),
-                    (40, "🔍 正在分析政策空缺..."),
-                    (60, "✅ 正在评估积极影响..."),
-                    (80, "⚠️ 正在识别潜在风险..."),
-                    (100, "📝 正在生成分析报告...")
-                ]
-                
-                for progress, message in steps:
-                    progress_bar.progress(progress)
-                    status_text.text(message)
-                    time.sleep(0.5)
-            
-            # 执行分析，传递模型ID，并将日志回调绑定到UI
+            progress_placeholder.info("分析进行中，下方显示后端实际运行阶段。")
+
+            def on_log(message):
+                append_log(message)
+                status_placeholder.info(message)
+                log_placeholder.code("\n".join(st.session_state.log_messages[-15:]), language=None)
+
             selected_model_id = st.session_state.get('selected_model_id')
-            if selected_model_id:
-                result_obj = asyncio.run(run_analysis(policy_text.strip(), model_id=selected_model_id, log_callback=append_log, run_dir=str(run_dir)))
-            else:
-                result_obj = asyncio.run(run_analysis(policy_text.strip(), log_callback=append_log, run_dir=str(run_dir)))
+            result_obj = asyncio.run(run_analysis(policy_text.strip(), model_id=selected_model_id,
+                                                 log_callback=on_log, run_dir=str(run_dir)))
             
             # 清除进度显示
             progress_placeholder.empty()
+            status_placeholder.empty()
+            for warning in result_obj.get('warnings', []):
+                st.warning(warning)
             
             if result_obj and isinstance(result_obj, dict) and result_obj.get('report_md'):
                 st.session_state.current_report = result_obj.get('report_md')
@@ -511,6 +470,7 @@ def main():
                     'report': st.session_state.current_report
                 }
                 st.session_state.analysis_history.append(analysis_record)
+                st.session_state.analysis_history = st.session_state.analysis_history[-10:]
                 
                 # 保存日志与报告
                 try:
@@ -555,11 +515,8 @@ def main():
                 
         except Exception as e:
             progress_placeholder.empty()
-            st.markdown(f"""
-            <div class="error-message">
-                ❌ <strong>分析过程中出现错误：</strong> {str(e)}
-            </div>
-            """, unsafe_allow_html=True)
+            status_placeholder.empty()
+            st.error(f"分析过程中出现错误：{e}")
             
             # 显示详细错误信息
             with st.expander("查看详细错误信息"):

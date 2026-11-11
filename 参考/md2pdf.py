@@ -40,7 +40,7 @@ except ImportError:
 class MarkdownToPDFConverter:
     """Markdown转PDF转换器"""
     
-    def __init__(self, dump_dir: str = "src/dump", include_toc: bool = False, key_agents_only: bool = False):
+    def __init__(self, dump_dir: str = "src/dump", include_toc: bool = False, key_agents_only: bool = False, output_dir: Optional[str] = None):
         """初始化转换器
         
         Args:
@@ -51,11 +51,11 @@ class MarkdownToPDFConverter:
         self.dump_dir = Path(dump_dir)
         self.key_agents_only = key_agents_only
         # 输出到 dumptools/pdf_reports/ 目录
-        self.output_dir = Path(__file__).parent / "pdf_reports"
-        self.output_dir.mkdir(exist_ok=True)
+        self.output_dir = Path(output_dir) if output_dir else Path(__file__).parent / "pdf_reports"
+        self.output_dir.mkdir(parents=True, exist_ok=True)
         
         # 初始化Markdown转换器
-        self.md_converter = JSONToMarkdownConverter(str(self.dump_dir), key_agents_only=self.key_agents_only)
+        self.md_converter = None
         
         # 注册字体
         self._register_fonts()
@@ -182,7 +182,21 @@ class MarkdownToPDFConverter:
                     break
 
         except Exception as e:
-            print(f"⚠️ 字体注册失败: {e}")
+            print(f"[font] 字体注册失败: {e}")
+        if 'ChineseFont' not in pdfmetrics.getRegisteredFontNames():
+            from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+            fallback = UnicodeCIDFont('STSong-Light')
+            fallback.fontName = 'ChineseFont'
+            fallback.name = 'ChineseFont'
+            pdfmetrics.registerFont(fallback)
+        if 'ChineseFont-Bold' not in pdfmetrics.getRegisteredFontNames():
+            from copy import copy
+            fallback_bold = copy(pdfmetrics.getFont('ChineseFont'))
+            fallback_bold.fontName = 'ChineseFont-Bold'
+            fallback_bold.name = 'ChineseFont-Bold'
+            pdfmetrics.registerFont(fallback_bold)
+        pdfmetrics.registerFontFamily('ChineseFont', normal='ChineseFont', bold='ChineseFont-Bold',
+                                     italic='ChineseFont', boldItalic='ChineseFont-Bold')
     
     def _get_styles(self):
         """获取样式表"""
@@ -604,6 +618,28 @@ class MarkdownToPDFConverter:
             elements.append(table)
             elements.append(Spacer(1, 12))
     
+    def convert_markdown_to_pdf(self, markdown_file_path: str, output_path: Optional[str] = None) -> str:
+        """Export report content without adding execution records."""
+        source = Path(markdown_file_path)
+        target = Path(output_path) if output_path else self.output_dir / f"{source.stem}.pdf"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        content = source.read_text(encoding="utf-8")
+        if not content.strip():
+            raise ValueError("Markdown report is empty")
+        doc = self._TOCDocTemplate(str(target), pagesize=A4, rightMargin=54,
+                                  leftMargin=54, topMargin=54, bottomMargin=36)
+        styles = self._get_styles()
+        story = []
+        if self.include_toc:
+            story.extend(self._create_toc_flowables(styles))
+            story.append(PageBreak())
+        story.extend(self._parse_markdown_to_pdf_elements(content, styles))
+        if self.include_toc:
+            doc.multiBuild(story)
+        else:
+            doc.build(story)
+        return str(target)
+
     def convert_json_to_pdf_via_markdown(self, json_file_path: str) -> Optional[str]:
         """通过Markdown中间步骤将JSON转换为PDF
         
@@ -614,6 +650,8 @@ class MarkdownToPDFConverter:
             生成的PDF文件路径，失败返回None
         """
         try:
+            if self.md_converter is None:
+                self.md_converter = JSONToMarkdownConverter(str(self.dump_dir), key_agents_only=self.key_agents_only)
             # 第一步：JSON转Markdown
             print(f"📄 第一步：将JSON转换为Markdown...")
             md_file_path = self.md_converter.convert_json_to_markdown(json_file_path)
